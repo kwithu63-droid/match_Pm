@@ -1,0 +1,441 @@
+<!-- 
+  Vibe Coding Artifact: AI Tool Mastery Quiz Pro (Auto-Scroll Enhanced)
+  Features: Smart Scrolling, Instant Explanations, Combo System, Glassmorphism UI
+-->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tool Mastery Quiz Pro</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;500;700;900&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #020617; color: white; }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+        
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .option-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .option-btn:active { transform: translateY(0); }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-in { animation: slideIn 0.4s ease-out forwards; }
+        
+        @keyframes pop {
+            0% { transform: scale(0.9); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: pop 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900 via-slate-900 to-black overflow-hidden">
+
+<div id="root" class="w-full max-w-lg p-4 h-screen overflow-y-auto scrollbar-hide"></div>
+
+<script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Comprehensive 20-Question Bank
+    const quizData = [
+        {
+            id: 1,
+            category: "Platform",
+            question: "오픈AI(OpenAI)가 개발했으며, 'O1' 모델을 통해 복잡한 추론 능력을 대폭 강화한 AI 도구는?",
+            options: ["Gemini", "Claude", "ChatGPT", "Grok"],
+            answer: "ChatGPT",
+            explanation: "💡 ChatGPT의 o1 시리즈는 '생각의 사슬(Chain of Thought)' 기술을 사용하여 수학, 코딩 등 복잡한 문제를 단계별로 추론해 해결합니다."
+        },
+        {
+            id: 2,
+            category: "Ecosystem",
+            question: "Google Workspace(Docs, Gmail 등)와 가장 강력하게 통합되어 문서를 불러오고 요약하는 데 최적화된 AI는?",
+            options: ["Claude", "Gemini", "Perplexity", "Grok"],
+            answer: "Gemini",
+            explanation: "💡 Gemini는 구글 생태계의 핵심으로, 드라이브의 파일이나 이메일을 직접 조회하고 활용하는 데 특화되어 있습니다."
+        },
+        {
+            id: 3,
+            category: "Coding & UI",
+            question: "대화창 옆에 별도의 미리보기 창(Artifacts)을 띄워, 생성된 코드나 문서를 즉시 시각화해주는 기능을 가장 먼저 대중화한 AI는?",
+            options: ["ChatGPT", "Claude", "Grok", "Suno"],
+            answer: "Claude",
+            explanation: "💡 Claude의 'Artifacts' 기능은 코딩 결과물이나 문서를 별도 창에서 바로 보여주어 개발자와 작가들에게 큰 호평을 받았습니다."
+        },
+        {
+            id: 4,
+            category: "Search",
+            question: "전통적인 검색 엔진을 대체하는 '답변 엔진'을 표방하며, 모든 정보의 출처(Source)를 명확히 각주로 달아주는 도구는?",
+            options: ["Midjourney", "Perplexity", "ChatGPT", "Suno"],
+            answer: "Perplexity",
+            explanation: "💡 Perplexity는 실시간 웹 검색 결과를 종합하여 답변을 생성하고, 반드시 출처를 표기하여 정보의 신뢰성을 높입니다."
+        },
+        {
+            id: 5,
+            category: "Real-time Data",
+            question: "소셜 미디어 플랫폼 'X(트위터)'의 실시간 데이터를 즉시 학습하고 반영하여 가장 최신의 뉴스 트렌드를 파악하는 AI는?",
+            options: ["Grok", "Gemini", "Claude", "Llama"],
+            answer: "Grok",
+            explanation: "💡 Grok은 xAI가 개발했으며, X의 방대한 실시간 데이터 스트림에 접근할 수 있어 뉴스나 트렌드 파악에 가장 빠릅니다."
+        },
+        {
+            id: 6,
+            category: "Image Gen",
+            question: "텍스트 프롬프트로 사진과 구분이 어려운 고품질 이미지를 생성하며, 주로 Discord를 통해 인터페이스를 제공하는 도구는?",
+            options: ["DALL-E 3", "Midjourney", "Stable Diffusion", "Canvas"],
+            answer: "Midjourney",
+            explanation: "💡 Midjourney는 V6 등 최신 모델을 통해 예술적이고 사실적인 이미지 생성 분야에서 독보적인 품질을 자랑합니다."
+        },
+        {
+            id: 7,
+            category: "Music Gen",
+            question: "가사와 스타일만 입력하면 보컬이 포함된 '라디오 품질'의 노래를 작곡해주는 생성형 AI 음악 도구는?",
+            options: ["Suno", "MusicLM", "Soundraw", "AIVA"],
+            answer: "Suno",
+            explanation: "💡 Suno는 단순한 배경음악이 아닌, 가사가 포함된 완전한 노래를 생성하며 v3, v4 업데이트로 품질이 비약적으로 상승했습니다."
+        },
+        {
+            id: 8,
+            category: "Personality",
+            question: "기본 모드 외에 'Fun Mode'(재미있는 모드)를 제공하여, 풍자적이거나 유머러스한 답변을 할 수 있는 특징을 가진 AI는?",
+            options: ["Claude", "Perplexity", "Grok", "Gemini"],
+            answer: "Grok",
+            explanation: "💡 Grok은 '은하수를 여행하는 히치하이커를 위한 안내서'를 모티브로 하여, 약간의 반항기와 유머를 갖춘 페르소나를 제공합니다."
+        },
+        {
+            id: 9,
+            category: "Context",
+            question: "100만 토큰(1M+) 이상의 압도적인 컨텍스트 윈도우를 제공하여, 수백 페이지의 책이나 긴 영상을 한 번에 입력받을 수 있는 모델은?",
+            options: ["ChatGPT", "Gemini", "Llama 3", "Mistral"],
+            answer: "Gemini",
+            explanation: "💡 Gemini Pro 1.5 모델 등은 100만~200만 토큰의 컨텍스트를 지원하여 방대한 자료를 한 번에 처리할 수 있습니다."
+        },
+        {
+            id: 10,
+            category: "Ethics & Writing",
+            question: "Anthropic이 개발했으며, '헌법적 AI(Constitutional AI)' 기술을 통해 안전성을 높이고 특히 자연스러운 글쓰기에 강한 도구는?",
+            options: ["Grok", "Claude", "ChatGPT", "Perplexity"],
+            answer: "Claude",
+            explanation: "💡 Claude는 기계적인 느낌이 덜하고 문학적 표현력이 뛰어나 작가와 에디터들이 선호하는 도구입니다."
+        },
+        {
+            id: 11,
+            category: "Feature",
+            question: "사용자가 직접 자신만의 맞춤형 챗봇을 만들어 'GPT Store'에 공유하고 수익을 창출할 수 있게 한 플랫폼은?",
+            options: ["Gemini", "ChatGPT", "Claude", "Perplexity"],
+            answer: "ChatGPT",
+            explanation: "💡 ChatGPT의 'GPTs' 기능을 통해 코딩 없이도 나만의 맞춤형 AI 챗봇을 제작하고 배포할 수 있습니다."
+        },
+        {
+            id: 12,
+            category: "Search Tech",
+            question: "복잡한 질문에 대해 스스로 하위 질문을 생성하고 단계적으로 검색(Multi-step Reasoning)하여 심층적인 답변을 주는 'Pro Search' 기능이 특징인 곳은?",
+            options: ["Perplexity", "Midjourney", "Suno", "Grok"],
+            answer: "Perplexity",
+            explanation: "💡 Perplexity의 Pro Search는 한 번의 검색으로 끝나지 않고, 꼬리물기 질문을 통해 깊이 있는 정보를 찾아냅니다."
+        },
+        {
+            id: 13,
+            category: "Multimodal",
+            question: "이미지 인식 기능을 나중에 추가한 것이 아니라, 처음부터 멀티모달(Native Multimodal)로 설계되어 비디오와 오디오 이해도가 뛰어난 모델은?",
+            options: ["ChatGPT", "Gemini", "Claude", "Grok"],
+            answer: "Gemini",
+            explanation: "💡 Gemini는 태생부터 텍스트, 이미지, 오디오, 비디오를 동시에 학습하여, 매체 간 전환과 이해가 매우 자연스럽습니다."
+        },
+        {
+            id: 14,
+            category: "Interface",
+            question: "프로젝트(Projects) 기능을 도입하여, 특정 작업에 필요한 문서와 지식 베이스를 폴더처럼 관리하며 대화할 수 있는 AI는?",
+            options: ["Claude", "Grok", "Perplexity", "Suno"],
+            answer: "Claude",
+            explanation: "💡 Claude의 Projects 기능을 사용하면 관련 문서를 모아두고 해당 맥락 안에서 지속적으로 작업을 이어갈 수 있습니다."
+        },
+        {
+            id: 15,
+            category: "Voice",
+            question: "사람의 감정까지 표현할 수 있는 'Advanced Voice Mode'를 통해 끊김 없고 자연스러운 실시간 음성 대화를 주도한 도구는?",
+            options: ["Perplexity", "ChatGPT", "Midjourney", "Claude"],
+            answer: "ChatGPT",
+            explanation: "💡 ChatGPT의 고급 음성 모드는 지연 시간이 거의 없고 사용자의 말하기 속도와 톤에 반응하여 실제 대화 같은 경험을 줍니다."
+        },
+        {
+            id: 16,
+            category: "Company",
+            question: "일론 머스크가 설립한 xAI에서 개발했으며, 최고의 무료 AI 모델 중 하나로 평가받기도 하는 AI는?",
+            options: ["Grok", "Gemini", "Claude", "ChatGPT"],
+            answer: "Grok",
+            explanation: "💡 Grok은 후발 주자임에도 강력한 성능과 무료 정책(베타 등)을 통해 빠르게 사용자 층을 확보하고 있습니다."
+        },
+        {
+            id: 17,
+            category: "Coding",
+            question: "복잡한 코드를 작성할 때, 전체 코드 구조를 한눈에 파악하고 수정하기 좋은 UI를 제공하여 개발자들에게 '코딩 파트너'로 인기 있는 AI는?",
+            options: ["Suno", "Claude", "Midjourney", "DALL-E"],
+            answer: "Claude",
+            explanation: "💡 Claude 3.5 Sonnet 등은 특히 코딩 성능이 뛰어나며, Artifacts UI와 결합되어 개발 생산성을 크게 높여줍니다."
+        },
+        {
+            id: 18,
+            category: "Search Scope",
+            question: "학술 논문 검색이나 전문적인 리서치 업무를 수행할 때, 신뢰할 수 있는 소스 필터링 기능을 제공하여 환각(Hallucination)을 줄인 도구는?",
+            options: ["Midjourney", "Perplexity", "Grok", "Suno"],
+            answer: "Perplexity",
+            explanation: "💡 Perplexity는 'Academic' 모드 등을 통해 논문이나 공신력 있는 자료 위주로 검색 범위를 좁힐 수 있습니다."
+        },
+        {
+            id: 19,
+            category: "Integration",
+            question: "안드로이드 스마트폰의 기본 어시스턴트를 대체하며, 화면의 내용을 인식하고 작업을 수행하는 모바일 중심의 AI는?",
+            options: ["Gemini", "Claude", "Grok", "Midjourney"],
+            answer: "Gemini",
+            explanation: "💡 구글은 'Google Assistant'를 'Gemini'로 대체 통합하여 안드로이드 환경에서의 AI 경험을 강화하고 있습니다."
+        },
+        {
+            id: 20,
+            category: "Visual Ability",
+            question: "이미지를 입력하면 그 안에 있는 객체의 위치를 좌표(Bounding Box)로 정확히 찾아내거나, 복잡한 다이어그램을 해석하는 능력이 뛰어난 모델은?",
+            options: ["ChatGPT", "Gemini", "Claude", "Suno"],
+            answer: "Gemini",
+            explanation: "💡 Gemini 1.5 Pro 등은 미세한 시각 정보 처리 능력이 뛰어나, 영상 내의 특정 장면이나 이미지 속 좌표를 잘 찾아냅니다."
+        }
+    ];
+
+    const Icon = ({ name }) => {
+        const icons = {
+            trophy: <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>,
+            check: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" className="text-green-400"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>,
+            x: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" className="text-red-400"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>,
+            zap: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" className="text-yellow-400"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+            refresh: <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+        };
+        return icons[name] || null;
+    };
+
+    function App() {
+        const [gameState, setGameState] = useState('start'); 
+        const [currentQ, setCurrentQ] = useState(0);
+        const [score, setScore] = useState(0);
+        const [combo, setCombo] = useState(0);
+        const [maxCombo, setMaxCombo] = useState(0);
+        const [selectedOption, setSelectedOption] = useState(null);
+        const [isCorrect, setIsCorrect] = useState(null);
+
+        // REFS for scrolling
+        const topRef = useRef(null);
+        const bottomRef = useRef(null);
+
+        // Effect: Scroll to explanation (bottom) when answered
+        useEffect(() => {
+            if (selectedOption && bottomRef.current) {
+                // Short timeout to ensure DOM is fully rendered
+                setTimeout(() => {
+                    bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 100);
+            }
+        }, [selectedOption]);
+
+        // Effect: Scroll to top when new question loads
+        useEffect(() => {
+            if (gameState === 'playing' && topRef.current) {
+                topRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }, [currentQ, gameState]);
+
+
+        const handleOptionClick = (option) => {
+            if (selectedOption) return;
+            setSelectedOption(option);
+            
+            const correct = option === quizData[currentQ].answer;
+            setIsCorrect(correct);
+            
+            if (correct) {
+                setScore(s => s + 1);
+                setCombo(c => {
+                    const newCombo = c + 1;
+                    if (newCombo > maxCombo) setMaxCombo(newCombo);
+                    return newCombo;
+                });
+            } else {
+                setCombo(0);
+            }
+        };
+
+        const nextQuestion = () => {
+            if (currentQ < quizData.length - 1) {
+                setCurrentQ(c => c + 1);
+                setSelectedOption(null);
+                setIsCorrect(null);
+            } else {
+                setGameState('result');
+            }
+        };
+
+        const restartQuiz = () => {
+            setCurrentQ(0);
+            setScore(0);
+            setCombo(0);
+            setMaxCombo(0);
+            setSelectedOption(null);
+            setIsCorrect(null);
+            setGameState('start');
+        };
+
+        return (
+            <div className="relative w-full pb-20"> {/* pb-20 prevents bottom cut-off */}
+                {/* Background Decor */}
+                <div className="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+                    <div className="absolute top-[-10%] left-[-10%] w-64 h-64 bg-purple-500/20 rounded-full blur-[80px]"></div>
+                    <div className="absolute bottom-[-10%] right-[-10%] w-80 h-80 bg-blue-500/20 rounded-full blur-[80px]"></div>
+                </div>
+
+                {gameState === 'start' && (
+                    <div className="glass-card p-8 rounded-3xl text-center animate-pop">
+                        <div className="mb-6 inline-block p-4 rounded-full bg-slate-800/50 ring-1 ring-white/10">
+                            <Icon name="trophy" />
+                        </div>
+                        <h1 className="text-4xl font-black mb-2 tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-300 via-purple-300 to-white">
+                            AI Mastery Quiz
+                        </h1>
+                        <p className="text-slate-400 mb-8 font-medium">
+                            최신 AI 트렌드와 도구를 얼마나 알고 계신가요?<br/>
+                            <span className="text-sm opacity-70">총 20문제 • 콤보 시스템 적용</span>
+                        </p>
+                        <button onClick={() => setGameState('playing')} 
+                            className="w-full py-4 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl font-bold text-lg hover:opacity-90 transition-opacity shadow-lg shadow-blue-500/25">
+                            테스트 시작하기
+                        </button>
+                    </div>
+                )}
+
+                {gameState === 'playing' && (
+                    <div ref={topRef} className="glass-card rounded-3xl overflow-hidden animate-slide-in">
+                        {/* Header */}
+                        <div className="px-6 py-4 bg-slate-900/40 border-b border-white/5 flex justify-between items-center">
+                            <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">Q.{currentQ + 1} / {quizData.length}</span>
+                            <div className="flex items-center gap-3">
+                                {combo > 1 && (
+                                    <div className="flex items-center gap-1 text-yellow-400 text-xs font-bold animate-pulse">
+                                        <Icon name="zap" /> {combo} COMBO
+                                    </div>
+                                )}
+                                <span className="text-xs px-2 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300">
+                                    Score: {score}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="h-1 bg-slate-800 w-full">
+                            <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-500 ease-out" 
+                                 style={{width: `${((currentQ + 1) / quizData.length) * 100}%`}}></div>
+                        </div>
+
+                        <div className="p-6">
+                            <h2 className="text-xl font-bold mb-6 leading-relaxed text-slate-100">
+                                {quizData[currentQ].question}
+                            </h2>
+
+                            <div className="space-y-3 mb-6">
+                                {quizData[currentQ].options.map((option, idx) => {
+                                    const isSelected = selectedOption === option;
+                                    const isAnswer = option === quizData[currentQ].answer;
+                                    
+                                    let btnStyle = "bg-slate-800/40 border-slate-700 hover:bg-slate-800/80 hover:border-slate-600";
+                                    let icon = null;
+
+                                    if (selectedOption) {
+                                        if (isAnswer) {
+                                            btnStyle = "bg-green-500/20 border-green-500/50 text-green-200";
+                                            icon = <Icon name="check" />;
+                                        } else if (isSelected) {
+                                            btnStyle = "bg-red-500/20 border-red-500/50 text-red-200";
+                                            icon = <Icon name="x" />;
+                                        } else {
+                                            btnStyle = "opacity-40 bg-slate-800/40 border-slate-800";
+                                        }
+                                    }
+
+                                    return (
+                                        <button 
+                                            key={idx} 
+                                            onClick={() => handleOptionClick(option)}
+                                            disabled={!!selectedOption}
+                                            className={`w-full p-4 rounded-xl text-left border flex items-center justify-between option-btn ${btnStyle}`}
+                                        >
+                                            <span className="font-medium">{option}</span>
+                                            {icon}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Explanation Card */}
+                            {selectedOption && (
+                                <div ref={bottomRef} className="animate-slide-in">
+                                    <div className={`p-4 rounded-xl mb-4 text-sm leading-relaxed border ${
+                                        isCorrect ? 'bg-green-900/20 border-green-500/20 text-green-100' : 'bg-red-900/20 border-red-500/20 text-red-100'
+                                    }`}>
+                                        <p className="font-bold mb-1">{isCorrect ? '정답입니다! 🎉' : `앗, 정답은 ${quizData[currentQ].answer}입니다.`}</p>
+                                        <p className="opacity-90">{quizData[currentQ].explanation}</p>
+                                    </div>
+                                    <button onClick={nextQuestion} className="w-full py-3 bg-white text-slate-900 rounded-xl font-bold hover:bg-slate-200 transition-colors">
+                                        {currentQ < quizData.length - 1 ? '다음 문제' : '결과 보기'}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {gameState === 'result' && (
+                    <div className="glass-card p-8 rounded-3xl text-center animate-pop">
+                        <div className="text-6xl mb-6">{score === quizData.length ? '👑' : score > 15 ? '🔥' : '🎯'}</div>
+                        <h2 className="text-2xl font-bold mb-2 text-white">Quiz Completed</h2>
+                        <div className="flex justify-center gap-4 mb-8">
+                            <div className="bg-slate-800/50 p-3 rounded-lg min-w-[100px]">
+                                <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Score</div>
+                                <div className="text-2xl font-bold text-blue-400">{score} / {quizData.length}</div>
+                            </div>
+                            <div className="bg-slate-800/50 p-3 rounded-lg min-w-[100px]">
+                                <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">Max Combo</div>
+                                <div className="text-2xl font-bold text-yellow-400">{maxCombo}</div>
+                            </div>
+                        </div>
+                        <p className="text-slate-300 mb-8 leading-relaxed">
+                            {score === quizData.length 
+                                ? "경이롭습니다! 2026년 AI 트렌드를\n완벽하게 파악하고 계시네요." 
+                                : score > 15
+                                ? "대단한 실력입니다! 5가지 주요 도구의\n차이점을 거의 완벽히 알고 계십니다."
+                                : "수고하셨습니다! 오답 해설을 통해\n각 AI의 특징을 다시 한번 확인해보세요."}
+                        </p>
+                        <button onClick={restartQuiz} className="flex items-center justify-center gap-2 w-full py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-medium transition-colors">
+                            <Icon name="refresh" /> 다시 도전하기
+                        </button>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+</body>
+</html>
